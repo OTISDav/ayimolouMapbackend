@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ajouter un Vendeur</title>
+
     <style>
         * {
             margin: 0;
@@ -66,7 +68,6 @@
             border-radius: 8px;
             font-size: 14px;
             font-family: inherit;
-            transition: border 0.3s;
         }
 
         .form-group input:focus,
@@ -102,9 +103,6 @@
             font-size: 16px;
             color: #333;
             margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
         .location-btn {
@@ -117,13 +115,7 @@
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s;
             margin-bottom: 15px;
-        }
-
-        .location-btn:hover {
-            background: #5568d3;
-            transform: translateY(-1px);
         }
 
         .coords-grid {
@@ -147,6 +139,94 @@
             padding: 10px;
         }
 
+        .photo-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .camera-btn,
+        .gallery-btn,
+        .capture-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .camera-btn {
+            background: #667eea;
+        }
+
+        .gallery-btn {
+            background: #6c757d;
+        }
+
+        .capture-btn {
+            background: #198754;
+        }
+
+        .photo-preview {
+            margin-top: 15px;
+            border-radius: 8px;
+            max-width: 100%;
+            max-height: 250px;
+            display: none;
+            object-fit: cover;
+        }
+
+        /* Fenêtre caméra */
+
+        .camera-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.9);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .camera-modal.active {
+            display: flex;
+        }
+
+        .camera-panel {
+            width: 100%;
+            max-width: 520px;
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        #cameraVideo {
+            width: 100%;
+            max-height: 65vh;
+            background: #111;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .camera-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .camera-help {
+            color: #666;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+
+        /* Boutons formulaire */
+
         .btn-group {
             display: flex;
             gap: 15px;
@@ -161,7 +241,6 @@
             font-size: 16px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s;
         }
 
         .btn-primary {
@@ -169,15 +248,9 @@
             color: white;
         }
 
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
         .btn-primary:disabled {
             opacity: 0.6;
             cursor: not-allowed;
-            transform: none;
         }
 
         .btn-secondary {
@@ -185,36 +258,13 @@
             color: #666;
         }
 
-        .btn-secondary:hover {
-            background: #d0d0d0;
-        }
-
-        .photo-preview {
-            margin-top: 15px;
-            border-radius: 8px;
-            max-width: 100%;
-            max-height: 250px;
-            display: none;
-            object-fit: cover;
-        }
+        /* Alertes */
 
         .alert {
             padding: 15px;
             border-radius: 8px;
             margin-bottom: 20px;
             font-size: 14px;
-            animation: slideIn 0.3s ease;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
         }
 
         .alert-success {
@@ -250,8 +300,9 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         @media (max-width: 600px) {
@@ -259,7 +310,8 @@
                 padding: 25px;
             }
 
-            .coords-grid {
+            .coords-grid,
+            .photo-actions {
                 grid-template-columns: 1fr;
             }
 
@@ -269,180 +321,776 @@
         }
     </style>
 </head>
+
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>➕ Ajouter un Vendeur</h1>
-            <p>Enregistrez un nouveau point de vente</p>
+
+<div class="container">
+
+    <div class="header">
+        <h1>➕ Ajouter un Vendeur</h1>
+        <p>Enregistrez un nouveau point de vente</p>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <form id="addVendorForm">
+
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label>Nom du coin <span class="required">*</span></label>
+            <input type="text"
+                   name="name"
+                   required
+                   placeholder="Ex: Chez Maman Bonheur">
         </div>
 
-        <div id="alertBox"></div>
+        <div class="form-group">
+            <label>Description <span class="required">*</span></label>
+            <textarea name="description"
+                      required
+                      placeholder="Ex: ayimolou avec bien d'ayi (avec une petite indication du lieu)"></textarea>
+        </div>
 
-        <form id="addVendorForm">
-            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <!-- POSITION GPS -->
 
-            <div class="form-group">
-                <label>Nom du coin <span class="required">*</span></label>
-                <input type="text" name="name" required placeholder="Ex: Chez Maman Bonheur">
-            </div>
+        <div class="gps-section">
 
-            <div class="form-group">
-                <label>Description<span class="required">*</span></label>
-                <textarea name="description" required placeholder="Ex: ayimolou avec bien d'ayi(avec une petite indication du lieu)"></textarea>
-            </div>
+            <h3>📍 Position GPS</h3>
 
-            <div class="gps-section">
-                <h3>📍 Position GPS</h3>
-                <button type="button" class="location-btn" onclick="getMyLocation()">
-                    Utiliser ma position actuelle
-                </button>
-                <div class="coords-grid">
-                    <div class="coord-input">
-                        <label>Latitude <span class="required">*</span></label>
-                        <input type="number" name="latitude" id="latitude" step="any" required placeholder="6.1319">
-                    </div>
-                    <div class="coord-input">
-                        <label>Longitude <span class="required">*</span></label>
-                        <input type="number" name="longitude" id="longitude" step="any" required placeholder="1.2225">
-                    </div>
+            <button type="button"
+                    class="location-btn"
+                    onclick="getMyLocation()">
+                Utiliser ma position actuelle
+            </button>
+
+            <div class="coords-grid">
+
+                <div class="coord-input">
+                    <label>Latitude <span class="required">*</span></label>
+                    <input type="number"
+                           name="latitude"
+                           id="latitude"
+                           step="any"
+                           required
+                           placeholder="6.1319">
                 </div>
-            </div>
 
-            <div class="form-group">
-                <label>Photo du point de vente<span class="required">*</span></label>
-                <input type="file" name="photo" id="photo" accept="image/*" onchange="previewPhoto(event)">
-                <small>Format: JPG, PNG (max 5MB)</small>
-                <img id="photoPreview" class="photo-preview" alt="Aperçu">
-            </div>
+                <div class="coord-input">
+                    <label>Longitude <span class="required">*</span></label>
+                    <input type="number"
+                           name="longitude"
+                           id="longitude"
+                           step="any"
+                           required
+                           placeholder="1.2225">
+                </div>
 
-            <div class="form-group">
-                <label>Téléphone<span class="required">*</span></label>
-                <input type="tel" name="phone" placeholder="+228 90 00 00 00">
             </div>
+        </div>
 
-            <div class="btn-group">
-                <button type="button" class="btn btn-secondary" onclick="window.history.back()">
-                    Annuler
+        <!-- PHOTO -->
+
+        <div class="form-group">
+
+            <label>
+                Photo du point de vente
+                <span class="required">*</span>
+            </label>
+
+            <div class="photo-actions">
+
+                <button type="button"
+                        class="camera-btn"
+                        id="openCameraBtn">
+                    📷 Ouvrir la caméra
                 </button>
-                <button type="submit" class="btn btn-primary" id="submitBtn">
-                    Enregistrer
-                </button>
-            </div>
-        </form>
 
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p style="color: #667eea; font-weight: 500;">Enregistrement en cours...</p>
+                <button type="button"
+                        class="gallery-btn"
+                        id="openGalleryBtn">
+                    🖼️ Choisir une photo
+                </button>
+
+            </div>
+
+            <input type="file"
+                   name="photo"
+                   id="photo"
+                   accept="image/*"
+                   required
+                   hidden
+                   onchange="previewPhoto(event)">
+
+            <small>
+                Prends une photo ou choisis une image.
+                Format JPG/PNG (maximum 5 Mo).
+            </small>
+
+            <img id="photoPreview"
+                 class="photo-preview"
+                 alt="Aperçu de la photo">
+
+        </div>
+
+        <!-- TELEPHONE -->
+
+        <div class="form-group">
+
+            <label>
+                Téléphone
+                <span class="required">*</span>
+            </label>
+
+            <input type="tel"
+                   name="phone"
+                   required
+                   placeholder="+228 90 00 00 00">
+
+        </div>
+
+        <!-- BOUTONS -->
+
+        <div class="btn-group">
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    onclick="window.history.back()">
+                Annuler
+            </button>
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="submitBtn">
+                Enregistrer
+            </button>
+
+        </div>
+
+    </form>
+
+    <!-- INTERFACE CAMERA -->
+
+    <div class="camera-modal"
+         id="cameraModal"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Prendre une photo">
+
+        <div class="camera-panel">
+
+            <h3 style="margin-bottom:12px;">
+                Prendre une photo
+            </h3>
+
+            <video id="cameraVideo"
+                   autoplay
+                   playsinline></video>
+
+            <p class="camera-help" id="cameraHelp">
+                Place le point de vente dans le cadre.
+            </p>
+
+            <div class="camera-controls">
+
+                <button type="button"
+                        class="capture-btn"
+                        id="capturePhotoBtn">
+                    📸 Capturer
+                </button>
+
+                <button type="button"
+                        class="gallery-btn"
+                        id="closeCameraBtn">
+                    Fermer
+                </button>
+
+            </div>
+
+            <canvas id="cameraCanvas" hidden></canvas>
+
         </div>
     </div>
 
-    <script>
-        // Récupérer le CSRF token
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
+    <!-- CHARGEMENT -->
+
+    <div class="loading" id="loading">
+
+        <div class="spinner"></div>
+
+        <p style="color:#667eea;font-weight:500;">
+            Enregistrement en cours...
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+
+    // =====================================
+    // CSRF TOKEN
+    // =====================================
+
+    function getCookie(name) {
+
+        let cookieValue = null;
+
+        if (document.cookie && document.cookie !== '') {
+
+            const cookies = document.cookie.split(';');
+
+            for (let i = 0; i < cookies.length; i++) {
+
+                const cookie = cookies[i].trim();
+
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+
+                    cookieValue = decodeURIComponent(
+                        cookie.substring(name.length + 1)
+                    );
+
+                    break;
                 }
             }
-            return cookieValue;
-        }
-        const csrftoken = getCookie('csrftoken');
-
-        // Prévisualiser la photo
-        function previewPhoto(event) {
-            const file = event.target.files[0];
-            const preview = document.getElementById('photoPreview');
-
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                }
-                reader.readAsDataURL(file);
-            }
         }
 
-        // Obtenir la position GPS
-        function getMyLocation() {
-            if (navigator.geolocation) {
-                const latInput = document.getElementById('latitude');
-                const lonInput = document.getElementById('longitude');
+        return cookieValue;
+    }
 
-                showAlert('🔍 Recherche de votre position...', 'success');
+    const csrftoken = getCookie('csrftoken');
 
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        latInput.value = position.coords.latitude.toFixed(6);
-                        lonInput.value = position.coords.longitude.toFixed(6);
-                        showAlert('✅ Position obtenue avec succès!', 'success');
+
+    // =====================================
+    // ALERTES
+    // =====================================
+
+    function showAlert(message, type) {
+
+        const alertBox = document.getElementById('alertBox');
+
+        alertBox.innerHTML = `
+            <div class="alert alert-${type}">
+                ${message}
+            </div>
+        `;
+
+        setTimeout(() => {
+            alertBox.innerHTML = '';
+        }, 5000);
+    }
+
+
+    // =====================================
+    // PREVISUALISATION PHOTO
+    // =====================================
+
+    function previewPhoto(event) {
+
+        const file = event.target.files[0];
+
+        const preview = document.getElementById('photoPreview');
+
+        const maxSize = 5 * 1024 * 1024;
+
+        if (!file) {
+
+            preview.removeAttribute('src');
+            preview.style.display = 'none';
+
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+
+            showAlert(
+                'Veuillez sélectionner une image valide.',
+                'error'
+            );
+
+            event.target.value = '';
+
+            return;
+        }
+
+        if (file.size > maxSize) {
+
+            showAlert(
+                'La photo ne doit pas dépasser 5 Mo.',
+                'error'
+            );
+
+            event.target.value = '';
+
+            preview.style.display = 'none';
+
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+
+            preview.src = e.target.result;
+
+            preview.style.display = 'block';
+        };
+
+        reader.onerror = function() {
+
+            showAlert(
+                'Impossible de lire cette photo.',
+                'error'
+            );
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+
+    // =====================================
+    // CAMERA
+    // =====================================
+
+    let cameraStream = null;
+
+
+    // OUVRIR LA CAMERA
+
+    async function openCamera() {
+
+        const modal = document.getElementById('cameraModal');
+
+        const video = document.getElementById('cameraVideo');
+
+        const help = document.getElementById('cameraHelp');
+
+
+        // Vérifier la disponibilité de la caméra
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            showAlert(
+                'La caméra nécessite HTTPS ou localhost. Vérifie que ton site est sécurisé.',
+                'error'
+            );
+
+            return;
+        }
+
+
+        try {
+
+            // Demander la caméra arrière
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+
+                audio: false,
+
+                video: {
+
+                    facingMode: {
+                        ideal: 'environment'
                     },
-                    (error) => {
-                        showAlert('❌ Erreur: ' + error.message, 'error');
+
+                    width: {
+                        ideal: 1280
+                    },
+
+                    height: {
+                        ideal: 720
                     }
-                );
-            } else {
-                showAlert('❌ Géolocalisation non supportée par votre navigateur', 'error');
+
+                }
+
+            });
+
+
+            // Afficher le flux vidéo
+
+            video.srcObject = cameraStream;
+
+            modal.classList.add('active');
+
+            help.textContent =
+                'Caméra activée. Place le point de vente dans le cadre.';
+
+            await video.play();
+
+
+        } catch (error) {
+
+            console.error('Erreur caméra :', error);
+
+            let message = 'Impossible d’ouvrir la caméra.';
+
+            if (
+                error.name === 'NotAllowedError' ||
+                error.name === 'PermissionDeniedError'
+            ) {
+
+                message =
+                    'Autorisation caméra refusée. Autorise la caméra dans ton navigateur.';
+
+            } else if (
+                error.name === 'NotFoundError' ||
+                error.name === 'DevicesNotFoundError'
+            ) {
+
+                message = 'Aucune caméra détectée.';
+
+            } else if (error.name === 'NotReadableError') {
+
+                message =
+                    'La caméra est déjà utilisée par une autre application.';
+
             }
+
+            showAlert(message, 'error');
+
+            stopCamera();
+        }
+    }
+
+
+    // FERMER LA CAMERA
+
+    function stopCamera() {
+
+        if (cameraStream) {
+
+            cameraStream.getTracks().forEach(track => {
+
+                track.stop();
+
+            });
+
+            cameraStream = null;
         }
 
-        // Afficher une alerte
-        function showAlert(message, type) {
-            const alertBox = document.getElementById('alertBox');
-            alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        const video = document.getElementById('cameraVideo');
 
-            setTimeout(() => {
-                alertBox.innerHTML = '';
-            }, 5000);
+        video.srcObject = null;
+
+        document.getElementById('cameraModal')
+            .classList.remove('active');
+    }
+
+
+    // CAPTURER UNE PHOTO
+
+    function capturePhoto() {
+
+        const video = document.getElementById('cameraVideo');
+
+        const canvas = document.getElementById('cameraCanvas');
+
+        const photoInput = document.getElementById('photo');
+
+
+        if (!video.videoWidth || !video.videoHeight) {
+
+            showAlert(
+                'La caméra n’est pas encore prête. Réessaie.',
+                'error'
+            );
+
+            return;
         }
 
-        // Soumettre le formulaire
-        document.getElementById('addVendorForm').addEventListener('submit', async (e) => {
+
+        // Définir la taille de l'image
+
+        canvas.width = video.videoWidth;
+
+        canvas.height = video.videoHeight;
+
+
+        // Dessiner l'image vidéo sur le canvas
+
+        const context = canvas.getContext('2d');
+
+        context.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+
+        // Convertir le canvas en fichier JPEG
+
+        canvas.toBlob(blob => {
+
+            if (!blob) {
+
+                showAlert(
+                    'Impossible de capturer la photo.',
+                    'error'
+                );
+
+                return;
+            }
+
+
+            const file = new File(
+                [blob],
+                'photo-vendeur.jpg',
+                {
+                    type: 'image/jpeg'
+                }
+            );
+
+
+            // Vérifier la taille
+
+            if (file.size > 5 * 1024 * 1024) {
+
+                showAlert(
+                    'La photo dépasse 5 Mo.',
+                    'error'
+                );
+
+                return;
+            }
+
+
+            // Ajouter la photo au formulaire
+
+            const dataTransfer = new DataTransfer();
+
+            dataTransfer.items.add(file);
+
+            photoInput.files = dataTransfer.files;
+
+
+            // Afficher l'aperçu
+
+            previewPhoto({
+                target: photoInput
+            });
+
+
+            // Fermer la caméra
+
+            stopCamera();
+
+
+            showAlert(
+                'Photo capturée avec succès !',
+                'success'
+            );
+
+        }, 'image/jpeg', 0.9);
+    }
+
+
+    // =====================================
+    // EVENEMENTS CAMERA
+    // =====================================
+
+    document.getElementById('openCameraBtn')
+        .addEventListener('click', openCamera);
+
+
+    document.getElementById('openGalleryBtn')
+        .addEventListener('click', () => {
+
+            document.getElementById('photo').click();
+
+        });
+
+
+    document.getElementById('capturePhotoBtn')
+        .addEventListener('click', capturePhoto);
+
+
+    document.getElementById('closeCameraBtn')
+        .addEventListener('click', stopCamera);
+
+
+    // Arrêter la caméra quand on quitte la page
+
+    window.addEventListener('pagehide', stopCamera);
+
+
+    // =====================================
+    // GEOLOCALISATION GPS
+    // =====================================
+
+    function getMyLocation() {
+
+        if (navigator.geolocation) {
+
+            const latInput =
+                document.getElementById('latitude');
+
+            const lonInput =
+                document.getElementById('longitude');
+
+
+            showAlert(
+                'Recherche de votre position...',
+                'success'
+            );
+
+
+            navigator.geolocation.getCurrentPosition(
+
+                (position) => {
+
+                    latInput.value =
+                        position.coords.latitude.toFixed(6);
+
+                    lonInput.value =
+                        position.coords.longitude.toFixed(6);
+
+
+                    showAlert(
+                        'Position obtenue avec succès !',
+                        'success'
+                    );
+
+                },
+
+                (error) => {
+
+                    showAlert(
+                        'Erreur GPS : ' + error.message,
+                        'error'
+                    );
+
+                }
+
+            );
+
+        } else {
+
+            showAlert(
+                'Géolocalisation non supportée par votre navigateur.',
+                'error'
+            );
+
+        }
+    }
+
+
+    // =====================================
+    // SOUMISSION DU FORMULAIRE
+    // =====================================
+
+    document.getElementById('addVendorForm')
+        .addEventListener('submit', async (e) => {
+
             e.preventDefault();
 
-            const submitBtn = document.getElementById('submitBtn');
-            const loading = document.getElementById('loading');
+
+            const submitBtn =
+                document.getElementById('submitBtn');
+
+            const loading =
+                document.getElementById('loading');
+
+
             const formData = new FormData(e.target);
 
+            const csrfToken =
+                csrftoken || formData.get('csrfmiddlewaretoken');
+
+
             submitBtn.disabled = true;
+
             loading.classList.add('active');
 
+
             try {
+
                 const response = await fetch('/api/vendors/add/', {
+
                     method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
+
+                    headers: csrfToken ? {
+                        'X-CSRFToken': csrfToken
+                    } : {},
+
                     body: formData
+
                 });
 
-                const result = await response.json();
+
+                const contentType =
+                    response.headers.get('content-type') || '';
+
+
+                const result = contentType.includes('application/json')
+                    ? await response.json()
+                    : {
+                        error: await response.text()
+                    };
+
 
                 if (response.ok) {
-                    showAlert('✅ ' + result.message, 'success');
+
+                    showAlert(
+                        'Vendeur enregistré avec succès !',
+                        'success'
+                    );
+
+
                     document.getElementById('addVendorForm').reset();
-                    document.getElementById('photoPreview').style.display = 'none';
+
+                    stopCamera();
+
+
+                    const photoPreview =
+                        document.getElementById('photoPreview');
+
+                    photoPreview.removeAttribute('src');
+
+                    photoPreview.style.display = 'none';
+
 
                     setTimeout(() => {
+
                         window.location.href = '/api/vendors/';
+
                     }, 2000);
+
+
                 } else {
-                    showAlert('❌ Erreur: ' + (result.error || JSON.stringify(result)), 'error');
+
+                    showAlert(
+                        'Erreur : ' +
+                        (result.error || JSON.stringify(result)),
+                        'error'
+                    );
+
                 }
+
+
             } catch (error) {
+
                 console.error('Erreur:', error);
-                showAlert('❌ Erreur de connexion au serveur', 'error');
+
+                showAlert(
+                    'Erreur de connexion au serveur.',
+                    'error'
+                );
+
+
             } finally {
+
                 submitBtn.disabled = false;
+
                 loading.classList.remove('active');
+
             }
+
         });
-    </script>
+
+</script>
+
 </body>
 </html>
